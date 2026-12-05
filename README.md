@@ -85,3 +85,8 @@ WindLab is presented as **WindLab by BrightShadow**. The application header carr
 7. Cao et al. (2022), research on trailing-edge serrations for wind-turbine airfoils. https://pubmed.ncbi.nlm.nih.gov/35232091/
 8. *Energies* (2016), 9(1), 19, field noise measurements of a 200 kW vertical-axis wind turbine. https://www.mdpi.com/1996-1073/9/1/19
 9. Humpback-whale-inspired tubercles on marine propellers (2021), CFD study of underwater radiated noise. https://pmc.ncbi.nlm.nih.gov/articles/PMC8424344/
+
+
+## License
+
+MIT, see the LICENSE file.
