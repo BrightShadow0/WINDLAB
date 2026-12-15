@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeolus — model notes</title>
+<meta name="description" content="What the Aeolus turbine model computes, which parameters are assumptions, and what it cannot tell you.">
+<meta name="theme-color" content="#f3f0e9">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-head" id="head">
+  <a class="brand" href="index.html" aria-label="Aeolus home">
+    <img src="icon.svg" width="26" height="26" alt="" style="border-radius:7px">
+    <span class="mark" style="font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:-0.01em">Aeolus</span>
+    <span class="by">by BrightShadow</span>
+  </a>
+  <nav class="nav">
+    <a href="lab.html">The lab</a>
+    <a href="notes.html" aria-current="page">Model notes</a>
+    <a class="pill-link" href="https://github.com/BrightShadow0/WINDLAB" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="notes-hero">
+    <div class="wrap">
+      <p class="eyebrow mono">Model notes</p>
+      <h1>What the model<br><em>actually</em> computes.</h1>
+      <p class="lede">Aeolus is a simplified model. It solves a few equations well enough to compare four rotor designs under the same conditions, and it stops well short of a design tool. This page sets out the equations and the parameters, and marks what is assumption rather than physics.</p>
+    </div>
+  </section>
+
+  <div class="wrap notes-body">
+    <nav class="toc">
+      <a href="#power">Power and efficiency</a>
+      <a href="#rotor">Rotor control</a>
+      <a href="#noise">The acoustic estimate</a>
+      <a href="#sites">Site data</a>
+      <a href="#params">Parameters</a>
+      <a href="#limits">Limitations</a>
+      <a href="#sources">Sources</a>
+    </nav>
+
+    <article>
+      <h2 id="power">Power and efficiency</h2>
+      <p>The model starts from the power available in the wind across the swept area, then applies a power coefficient and the drivetrain losses:</p>
+      <div class="eq">P_wind = 0.5 · ρ · A · v³<br>P_rotor = Cp(λ) · P_wind<br>λ = ωR / v<br>P_electrical = P_rotor · η_drive · η_generator · load</div>
+      <p><b>Cp(λ)</b> is a smooth bell curve with a peak at each design's optimal tip-speed ratio, multiplied by a term that forces it toward zero at low λ. All four rotors peak at <code>Cp 0.46</code>, below the Betz limit of 0.593. These shapes are assumptions that behave plausibly, not wind-tunnel measurements for these blades.</p>
+      <p>A fixed-heading HAWT also takes a yaw penalty: the power coefficient is multiplied by <code>cos(θ)^1.88</code> as the wind moves away from the rotor axis. In auto-align mode the model assumes the nacelle keeps up, so the penalty is 1.</p>
+
+      <h2 id="rotor">Rotor control</h2>
+      <p>Each design has an optimal tip-speed ratio. From the current wind speed the controller derives a target rotor speed, clamps it between the design's minimum and maximum RPM, and then moves the actual rotor toward that target at a rate limit, so nothing snaps instantly. The 126 m rotors spin up at 0.42 RPM per second, the smaller rotors of the multi-rotor machine at 0.7, so a 126 m rotor takes about a minute of simulated time to reach operating speed.</p>
+      <p>Below cut-in (3 m/s) and at or above cut-out (25 m/s) the rotor coasts down and output goes to zero. That coast-down is modelled as an exponential decay rather than an instant stop.</p>
+      <p>Turbulence is a deterministic two-frequency gust, scaled by the turbulence slider and by wind speed. Identical inputs produce identical gusts, which is what makes a run reproducible.</p>
+
+      <h2 id="noise">The acoustic estimate</h2>
+      <p>This is the part most likely to be misread, so it is worth being blunt. The acoustic value is a <b>turbine-only source estimate</b>, built from a reference level plus adjustments for rotor speed, wind speed, turbulence, Cp, yaw misalignment and a trailing-edge serration term for the bio-inspired machine:</p>
+      <div class="eq">L = L_ref + 20·log10(rpm/rpm_ref) + 8·log10(v/8) + 2.5·sqrt(turb) + 2.5·sqrt(Cp/Cp_peak) + yaw term - bio term</div>
+      <p>The reference levels are <b>46 dBA</b> for the conventional rotor, <b>43 dBA</b> for the bio-inspired machine, <b>49.5 dBA</b> for the four-rotor machine and <b>46.5 dBA</b> for the downwind rotor. Those four numbers are chosen by hand to encode the project's hypothesis. The model therefore <b>cannot</b> falsify it. It is a way to compare designs under identical conditions, not evidence about the world.</p>
+      <p>No propagation, no receiver distance, no terrain, no directivity, no ambient noise floor. A stationary rotor reads zero, which is a convention, not a claim that a parked turbine is silent.</p>
+
+
+      <h2 id="tubercles">The tubercle modifier</h2>
+      <p>The tubercle rotor is not a cosmetic variant. It carries a multiplier on Cp that depends on wind speed: a small penalty below 7 m/s, nothing around rated wind, and a gain above rated and into post-stall. The curve is a fitted hypothesis built from published CFD and reviews, not measured data on this blade.</p>
+      <div class="eq">Cp_tubercle(v) = Cp(v) · (1 + f(v))<br>f = -3.5% at 4 m/s, 0 from 7 to 11 m/s, +2.6% at 13 m/s, +6.8% at 16 m/s, +12% at 20 m/s</div>
+      <p>Where each part comes from:</p>
+      <ul class="src-list">
+        <li><b>Direction, and the loss at low wind.</b> Ke, Hashem, Zhang and Zhu modelled tubercles on the NREL Phase VI rotor and found performance losses at or below 7 m/s, with benefits appearing at higher wind speeds; tubercles covering 60% of the span removed the backflow region at 10 m/s. <a href="https://doi.org/10.1016/j.energy.2021.122186" target="_blank" rel="noopener">Energy 239 (2022) 122186</a>.</li>
+        <li><b>Size of the post-stall gain, and amplitude as the dominant parameter.</b> The 2024 review in Energy Sources Part A reports lift and power-coefficient gains of up to roughly 50 and 55 percent, mainly post-stall and in gusty flow, and puts the useful range at about 2 to 12 percent chord amplitude and 2 to 50 percent chord wavelength. <a href="https://www.tandfonline.com/doi/full/10.1080/15567036.2024.2321294" target="_blank" rel="noopener">Energy Sources Part A (2024)</a>.</li>
+        <li><b>How much of the span to cover.</b> An AIAA 2022 study tested coverage from 40 to 60 percent of radius and found 40 percent R gave the best lift-to-drag ratio and power coefficient. <a href="https://arc.aiaa.org/doi/10.2514/6.2022-4017" target="_blank" rel="noopener">AIAA 2022-4017</a>.</li>
+        <li><b>Why the literature disagrees.</b> A 2023 review from Bilkent separates on-design from off-design conditions, which explains how some studies find gains and others find losses. <a href="https://repository.bilkent.edu.tr/items/85557a3e-2b19-40b3-af38-10f8d5e85ccd/full" target="_blank" rel="noopener">Bilkent repository</a>.</li>
+      </ul>
+      <p><b>What this does not claim.</b> The modifier is deliberately small next to the post-stall numbers in the literature, because those come from stalled flow, not from rated operation. The lab cannot show that a tubercled blade would produce more annual energy at a real site. It shows the direction and rough size of the effect those papers report, at the wind speed you set.</p>
+
+      <h2 id="composite">The other three inspirations</h2>
+      <p>The bio-inspired machine carries three more effects besides the tubercles. All three are small, and each is labelled by where its number comes from.</p>
+      <ul class="src-list">
+        <li><b>Owl trailing-edge serrations: acoustic only.</b> A term in the noise estimate, up to -2.6 dB at operating speed, and nothing in the power curve. Trailing-edge serrations are the standard treatment for broadband trailing-edge noise in the aeroacoustics literature; the size of the reduction here is a modelling assumption, not a measured figure for this blade.</li>
+        <li><b>Shark-skin riblets: a small Cp gain.</b> Rib surfaces aligned with the flow reduce turbulent skin-friction drag, which is the finding reviewed by Dean and Bhushan, <i>Phil. Trans. R. Soc. A</i> 368 (2010), doi:10.1098/rsta.2010.0201. The review reports single-digit percentage drag reductions at laboratory scale. The model applies a flat 1.2% gain to Cp, which is at the cautious end of that, and it is an assumption about how much of the blade could be covered, not a result.</li>
+        <li><b>Samara-inspired hub cone: low-wind starting torque.</b> A fluted cone at the hub that adds up to 9% Cp at low tip-speed ratio, so it lifts the bottom of the curve rather than the peak. The shape is the PowerCone idea, which Biome Renewables presents as a vendor claim of increased annual energy; this model does not use that figure. The 9% here is a modelling assumption for a starting-torque benefit.</li>
+      </ul>
+      <p><b>Not modelled, and not claimed.</b> Lotus-leaf coatings for soiling and ice, which claim to keep surfaces clean and reduce icing losses. Fish-school spacing for wind farm layout, which claims to cut wake losses between turbines. Honeycomb cores for blade mass, which claim stiffness at lower weight. Flexible palm-frond style rotors for storm loads, which claim to shed load in extreme wind. None of these is in the model, and no figure is given for any of them.</p>
+
+      <h2 id="sites">Site data</h2>
+      <p>Each preset carries a real annual mean wind speed at 50 m and an air density derived from that site's own surface pressure and 2 m temperature, both from NASA POWER climatology:</p>
+      <div class="eq">rho = P / (R · T),  R = 287.05 J/(kg·K)<br>v100 = v50 · (100/50)^alpha,  alpha = 0.11 offshore, 0.18 onshore</div>
+      <p>The hub-height value is an extrapolation, not a measurement at 100 m. Turbulence is set to 8% offshore and 12% onshore as a modelling assumption. All thirteen sites and their values are in <code>sites.js</code> in the repository.</p>
+
+      <h2 id="params">Parameters</h2>
+      <table class="param-table">
+        <thead><tr><th>Parameter</th><th>Conventional</th><th>Bio-inspired</th><th>Multi-rotor</th><th>Downwind</th></tr></thead>
+        <tbody>
+          <tr><td>Rotor radius</td><td class="n">63 m</td><td class="n">63 m</td><td class="n">4 x 36 m</td><td class="n">63 m</td></tr>
+          <tr><td>Swept area</td><td class="n">12 469 m²</td><td class="n">12 469 m²</td><td class="n">16 286 m²</td><td class="n">12 469 m²</td></tr>
+          <tr><td>Peak Cp</td><td class="n">0.46</td><td class="n">0.46 + modifiers</td><td class="n">0.46</td><td class="n">0.46</td></tr>
+          <tr><td>Optimal TSR</td><td class="n">7.4</td><td class="n">7.4</td><td class="n">7.4</td><td class="n">7.4</td></tr>
+          <tr><td>RPM range</td><td class="n">6.9 - 12.1</td><td class="n">6.9 - 12.1</td><td class="n">7 - 22</td><td class="n">6.9 - 12.1</td></tr>
+          <tr><td>Cut-in / cut-out</td><td class="n">3 / 25 m/s</td><td class="n">3 / 25 m/s</td><td class="n">3 / 25 m/s</td><td class="n">3 / 25 m/s</td></tr>
+          <tr><td>Drive / generator</td><td class="n">94% / 93%</td><td class="n">94% / 93%</td><td class="n">93% / 93%</td><td class="n">94% / 93%</td></tr>
+          <tr><td>Acoustic reference</td><td class="n">46 dBA</td><td class="n">43 dBA</td><td class="n">49.5 dBA</td><td class="n">46.5 dBA</td></tr>
+          <tr><td>Rotor mass (assumed)</td><td class="n">110 t</td><td class="n">110 t</td><td class="n">180 t</td><td class="n">62 t</td></tr>
+          <tr><td>Tower base load (assumed)</td><td class="n">100 MN m</td><td class="n">100 MN m</td><td class="n">132 MN m</td><td class="n">58 MN m</td></tr>
+        </tbody>
+      </table>
+      <p>The conventional, bio-inspired and downwind rotors use the NREL 5-MW reference turbine's scale and operating range. All four share one aerodynamic curve. The bio-inspired machine multiplies it by the fitted modifiers described above, and the acoustic model gives each design its own reference level.</p>
+
+      <h2 id="limits">Limitations</h2>
+      <div class="limit-list">
+        <div><span>01</span><p>No blade-element or CFD aerodynamics. The blades are geometry, not an aerodynamic solution.</p></div>
+        <div><span>02</span><p>No structural loads, fatigue, tower dynamics or drivetrain compliance. Nothing here can tell you whether a design survives.</p></div>
+        <div><span>03</span><p>No controller beyond a rate-limited target-speed loop. No pitch control, no grid behaviour, no curtailment.</p></div>
+        <div><span>04</span><p>The multi-rotor array loss and the downwind rotor's mass and tower load are assumptions for concept machines, not measurements or design studies.</p></div>
+        <div><span>05</span><p>Noise ordering is an assumption encoded in the reference levels, not an experimental result.</p></div>
+        <div><span>06</span><p>Site presets are climatological annual means, not a wind resource assessment. A real site needs a mast, a year of data and a wake model.</p></div>
+        <div><span>07</span><p>Not for turbine sizing, procurement, safety cases or energy-yield guarantees.</p></div>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <p>NREL 5-MW reference turbine, Jonkman et al. (2009), NREL/TP-500-38060, for rotor scale and operating range. NASA POWER climatology for site wind, pressure and temperature. Tubercle research: Ke et al., <i>Energy</i> 239 (2022) 122186; the 2024 review in <i>Energy Sources Part A</i> (doi:10.1080/15567036.2024.2321294); AIAA 2022-4017 on span coverage; the 2023 Bilkent review on on-design versus off-design. None of that work tested this blade, and the acoustic hypothesis remains an assumption.</p>
+      <p style="margin-top:26px"><a class="btn btn-ghost" href="lab.html">Open the lab <span class="arrow" aria-hidden="true">→</span></a></p>
+    </article>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-bottom" style="margin-top:0;border-top:0;padding-top:0">
+      <span>Aeolus · a wind turbine laboratory by BrightShadow</span>
+      <span>MIT · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const head = document.getElementById('head');
+  const onScroll = () => head.classList.toggle('scrolled', window.scrollY > 8);
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+</script>
+</body>
+</html>

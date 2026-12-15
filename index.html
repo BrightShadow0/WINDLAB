@@ -1,2 +1,225 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#07111d"/><title>WINDLAB | Turbine Simulation</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeolus - a wind turbine laboratory by BrightShadow</title>
+<meta name="description" content="Four rotor designs on one wind, so you can see what each one costs and buys.">
+<meta name="theme-color" content="#f3f0e9">
+<meta property="og:title" content="Aeolus — a wind turbine laboratory">
+<meta property="og:description" content="Four rotor designs on one wind, so you can see what each one costs and buys.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg">
+<meta property="og:image" content="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="site-head" id="head">
+  <a class="brand" href="index.html" aria-label="Aeolus home">
+    <span class="mark">Aeolus</span>
+    <span class="by">by BrightShadow</span>
+  </a>
+  <nav class="nav">
+    <a href="lab.html">The lab</a>
+    <a href="notes.html">Model notes</a>
+    <a class="pill-link" href="https://github.com/BrightShadow0/WINDLAB" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow mono">Wind energy · digital laboratory</p>
+        <h1>Four rotors.<br>One <em>wind</em>.</h1>
+        <p class="lede">Four rotor designs on one model, so you can see what each one costs and buys. One of them carries humpback tubercles on its leading edge. Change the wind and the numbers move.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="lab.html">Open the lab <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="notes.html">What the model claims</a>
+        </div>
+        <dl class="hero-meta">
+          <div><dt>Rotors</dt><dd>4 designs</dd></div>
+          <div><dt>Sites</dt><dd>13, real data</dd></div>
+          <div><dt>Reference scale</dt><dd>NREL 5-MW</dd></div>
+        </dl>
+      </div>
+      <div class="stage-card" id="hero-stage">
+        <div class="canvas-host" id="hero-canvas"></div>
+        <div class="stage-badge"><i class="dot-live"></i> Live model</div>
+        <div class="stage-caption">
+          <span>Conventional HAWT · <b id="hero-rpm">8.0</b> rpm</span>
+          <span id="hero-wind">7.1 m/s</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pullquote">
+    <div class="wrap">
+      <figure>
+        <blockquote><p>Biomimicry is innovation inspired by nature.</p></blockquote>
+        <figcaption>
+          <cite>Janine Benyus</cite>
+          <span class="src">Biomimicry: Innovation Inspired by Nature, 1997</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="acts" id="acts">
+    <div class="acts-scroll" id="acts-scroll">
+      <div class="acts-stage">
+        <div class="canvas-host" id="acts-canvas"></div>
+        <div class="acts-veil"></div>
+        <div class="acts-inner">
+          <div class="acts-copy" id="acts-copy">
+            <article class="act active" data-act="0">
+              <span class="index">01 — the baseline</span>
+              <h2>The rotor everyone<br>measures <em>against</em>.</h2>
+              <p class="claim">A 126 m three-blade rotor on a 90 m tower, running between 6.9 and 12.1 RPM. Every other design here is compared to this one, on the same wind, the same air and the same load.</p>
+              <p class="caveat"><b>Not claimed</b>Blade aerodynamics, structural loads and the controller are not modelled. This is a comparison tool, not a certified turbine.</p>
+            </article>
+            <article class="act" data-act="1">
+              <span class="index">02 — the whale's edge</span>
+              <h2>Tubercles on the<br>leading <em>edge</em>.</h2>
+              <p class="claim">Humpback tubercles along the leading edge of the outer span. The lab applies a fitted modifier built from published CFD: a small penalty below 7 m/s, and gains above rated.</p>
+              <p class="caveat"><b>Not claimed</b>The modifier is a hypothesis about direction and size, not a measurement on this blade. The papers behind it are linked in the model notes.</p>
+            </article>
+            <article class="act" data-act="2">
+              <span class="index">03 - four on one tower</span>
+              <h2>More swept area<br>per <em>tower</em>.</h2>
+              <p class="claim">Four 72 m rotors on one frame and one foundation: 30% more swept area than a single 126 m rotor, and a wake penalty because the rotors shadow each other.</p>
+              <p class="caveat"><b>Not claimed</b>The 7% array loss is an assumption, not a measurement. Frame stiffness, differential loading and individual rotor control are outside the model.</p>
+            </article>
+            <article class="act" data-act="3">
+              <span class="index">04 - lighter, downwind</span>
+              <h2>Same power.<br>Less <em>structure</em>.</h2>
+              <p class="claim">A downwind rotor with coned, ultralight blades. At the same swept area it makes the same power as the conventional machine; what changes is rotor mass and the bending load at the tower base.</p>
+              <p class="caveat"><b>Not claimed</b>The mass and load figures are assumptions for a concept rotor. No aeroelastic tailoring is modelled, and no power gain is claimed.</p>
+            </article>
+          </div>
+        </div>
+        <div class="acts-rail" id="acts-rail">
+          <button data-go="0" class="on"><i></i>Baseline</button>
+          <button data-go="1"><i></i>Tubercle</button>
+          <button data-go="2"><i></i>Multi-rotor</button>
+          <button data-go="3"><i></i>Downwind</button>
+        </div>
+        <div class="acts-hint"><span></span>Scroll</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="honesty">
+    <div class="wrap honesty-grid">
+      <div class="reveal">
+        <p class="eyebrow mono">The fine print, up front</p>
+        <h2>What this model<br>does not <em>claim</em>.</h2>
+        <p class="lede">The interesting part of a simulator is the list of things it cannot tell you. Four of them matter here.</p>
+        <a class="btn btn-ghost" style="margin-top:24px" href="notes.html">Read the model notes <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div class="claims reveal">
+        <div><span>01</span><p><b>The noise ordering is an assumption.</b> Reference offsets of 46, 43 and 41.5 dB are set by hand to encode the project's hypothesis. Nothing here is a measurement.</p></div>
+        <div><span>02</span><p><b>Efficiency curves are assumed.</b> Cp(λ) is a smooth fitted shape held below the Betz limit, not a wind-tunnel curve for any of these blades.</p></div>
+        <div><span>03</span><p><b>No CFD, no structural loads.</b> Dynamic stall, drivetrain compliance and controller behaviour are outside the model. Airflow particles are a visual cue, not streamlines.</p></div>
+        <div><span>04</span><p><b>Site presets are climatology, not a site survey.</b> Annual mean wind at 50 m from NASA POWER, extrapolated to hub height with a fixed power law.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case">
+    <div class="wrap">
+      <div class="case-head">
+        <p class="eyebrow mono">The wider case</p>
+        <h2>What wind is good at,<br>and what it <em>costs</em>.</h2>
+      </div>
+      <div class="case-grid">
+        <div class="case-col">
+          <h3>What it is good at</h3>
+          <ul>
+            <li>Onshore wind was the cheapest new renewable electricity in the world in 2024, at 3.4 US cents a kilowatt hour on IRENA's global weighted average, down 70% since 2010.<sup>1</sup></li>
+            <li>Offshore is dearer. The same measure puts newly commissioned offshore projects at 7.9 cents a kilowatt hour.<sup>1</sup></li>
+            <li>It delivers about a third of the time across a year. IRENA's global average capacity factor for onshore wind rose from 27% in 2010 to 34% in 2024.<sup>1</sup></li>
+            <li>The land keeps working. Across 93 US projects the permanent footprint averaged 0.3 hectares per megawatt, with farming and grazing continuing between the turbines.<sup>2</sup></li>
+            <li>The fuel is free, and its price does not move with the price of gas.</li>
+          </ul>
+        </div>
+        <div class="case-col">
+          <h3>What it costs</h3>
+          <ul>
+            <li>Output follows the wind, so the system needs backup or storage to cover the gaps, and a wind farm cannot be counted on for its full rating at peak demand.</li>
+            <li>A turbine produces nothing on a still day. A cold, windless week is when the grid is most stretched and wind is contributing least.</li>
+            <li>It is visible, and it is audible. Modern machines are quieter than the ones they replaced, but people who live near them notice both.</li>
+            <li>It needs roads, a grid connection and land, and the best sites are often far from the people using the power.</li>
+            <li>Blades are hard to recycle. One estimate puts cumulative global blade waste at 43 million tonnes by 2050.<sup>3</sup></li>
+            <li>Birds and bats are killed. The best US estimate is 140,000 to 328,000 birds a year, and a synthesis of 499 US monitoring reports puts bat deaths above 1.5 million a year since 2021, and about 18.7 million between 1981 and 2024.<sup>4,5</sup></li>
+          </ul>
+        </div>
+      </div>
+      <p class="case-turn">Most of those costs are settled at the rotor. A blade that stalls early, or a rotor so heavy the tower has to grow to carry it, is a rotor decision before it is anything else. That is why this lab puts four rotors on one model and measures them under the same wind. Change the wind here and you can watch the trade-offs move instead of taking them on trust.</p>
+      <ol class="case-src">
+        <li><span>1</span> IRENA (2025), <i>Renewable Power Generation Costs in 2024</i>: LCOE and capacity factors. <a href="https://www.irena.org/publications/2025/Jun/Renewable-Power-Generation-Costs-in-2024" target="_blank" rel="noopener">irena.org</a></li>
+        <li><span>2</span> Denholm et al. (2009), <i>Land-Use Requirements of Modern Wind Power Plants in the United States</i>, NREL/TP-6A2-45834. <a href="https://docs.nrel.gov/docs/fy09osti/45834.pdf" target="_blank" rel="noopener">nrel.gov</a></li>
+        <li><span>3</span> Liu and Barlow (2017), Wind turbine blade waste in 2050, <i>Waste Management</i>. <a href="https://doi.org/10.1016/j.wasman.2017.02.007" target="_blank" rel="noopener">doi</a></li>
+        <li><span>4</span> Loss, Will and Marra (2013), Estimates of bird collision mortality at wind facilities in the contiguous United States, <i>Biological Conservation</i>. <a href="https://doi.org/10.1016/j.biocon.2013.10.007" target="_blank" rel="noopener">doi</a></li>
+        <li><span>5</span> PNAS (2026), The scope and severity of bat fatalities at US wind energy facilities. <a href="https://doi.org/10.1073/pnas.2612674123" target="_blank" rel="noopener">doi</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sites">
+    <div class="wrap sites-grid">
+      <div class="reveal">
+        <p class="eyebrow mono">Site presets</p>
+        <h2>Thirteen sites,<br><em>real</em> wind data.</h2>
+        <p class="lede">Not four invented presets. Each site carries the annual mean wind speed at 50 m from NASA POWER climatology, an air density computed from its own surface pressure and temperature, and a turbulence figure labelled as an assumption.</p>
+        <div class="sites-stats">
+          <div><strong>13</strong><span>Sites</span></div>
+          <div><strong>6</strong><span>Continents</span></div>
+          <div><strong>50→100 m</strong><span>Hub extrapolation</span></div>
+        </div>
+        <div class="site-chips" id="site-chips"></div>
+      </div>
+      <div class="map-card reveal" id="map-card">
+        <img src="world-map.svg" alt="World map with the thirteen wind sites marked" width="720" height="360" style="width:100%;height:auto;display:block">
+        <div class="map-pins" id="map-pins"></div>
+        <div class="map-legend"><span>NASA POWER · annual mean wind at 50 m</span><span id="map-count">13 sites</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">Aeolus<em>.</em></div>
+        <p class="mono" style="margin-top:14px;color:var(--text-45)">A wind turbine laboratory · by BrightShadow</p>
+      </div>
+      <div class="foot-links">
+        <a href="lab.html">The lab →</a>
+        <a href="notes.html">Model notes →</a>
+        <a href="https://github.com/BrightShadow0/WINDLAB" target="_blank" rel="noopener">Source on GitHub →</a>
+        <a href="https://brightshadow.xyz" target="_blank" rel="noopener">BrightShadow portfolio →</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Reduced-order model · not for turbine sizing, safety or procurement</span>
+      <span>MIT · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="landing.js"></script>
+</body>
+</html>
