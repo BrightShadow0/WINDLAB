@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeolus — the lab</title>
+<meta name="description" content="Run the Aeolus turbine model: three rotor designs, thirteen real sites, live telemetry and a like-for-like comparison.">
+<meta name="theme-color" content="#0b0d0c">
+<meta property="og:title" content="Aeolus — the lab">
+<meta property="og:description" content="Three rotors under the same wind. Live reduced-order simulation with real site climatology.">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="lab">
+<div class="lab-shell">
+
+  <header class="lab-bar">
+    <a class="brand" href="index.html" aria-label="Aeolus home">
+      <img src="icon.svg" width="26" height="26" alt="" style="border-radius:7px">
+      <span class="mark" style="font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:-0.01em">Aeolus</span>
+    </a>
+    <div class="switcher" role="tablist" aria-label="Turbine design">
+      <button role="tab" data-type="HAWT" class="on">Conventional</button>
+      <button role="tab" data-type="BIO_HAWT">Tubercle</button>
+      <button role="tab" data-type="VAWT">Vertical axis</button>
+    </div>
+    <span class="spacer"></span>
+    <button class="site-chip" id="site-btn">
+      <span id="site-name">Khavda, Kutch</span>
+      <span class="mono" id="site-wind">7.1 m/s</span>
+    </button>
+    <span class="status-pill" id="status"><i></i><span>Idle</span></span>
+    <a class="pill-link" href="notes.html">Notes</a>
+  </header>
+
+  <main class="lab-main">
+    <aside class="rail">
+      <div class="panel">
+        <div class="panel-head"><span class="mono">01 / Wind</span><b>Environment</b></div>
+        <div class="control">
+          <div class="control-row"><label for="wind">Wind speed</label><output id="wind-out">7.1 m/s</output></div>
+          <input id="wind" type="range" min="0" max="25" step="0.1" value="7.1">
+          <div class="select-row">
+            <button data-wind="3">3</button><button data-wind="6">6</button><button data-wind="8">8</button><button data-wind="12">12</button><button data-wind="20">20</button>
+          </div>
+        </div>
+        <div class="dial">
+          <svg viewBox="0 0 120 120" id="dial" role="slider" aria-label="Wind direction" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" tabindex="0">
+            <circle class="ring" cx="60" cy="60" r="48"></circle>
+            <circle class="ring-in" cx="60" cy="60" r="38"></circle>
+            <g id="dial-ticks"></g>
+            <line class="needle" id="needle" x1="60" y1="60" x2="60" y2="24"></line>
+            <circle class="hub" cx="60" cy="60" r="4"></circle>
+            <text class="cardinal" x="60" y="14" text-anchor="middle">N</text>
+            <text class="cardinal" x="108" y="63" text-anchor="middle">E</text>
+            <text class="cardinal" x="60" y="112" text-anchor="middle">S</text>
+            <text class="cardinal" x="12" y="63" text-anchor="middle">W</text>
+          </svg>
+        </div>
+        <div class="control">
+          <div class="control-row"><label for="turb">Turbulence</label><output id="turb-out">12%</output></div>
+          <input id="turb" type="range" min="0" max="30" step="1" value="12">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="mono">02 / Air</span><b>Atmosphere</b></div>
+        <div class="control">
+          <div class="control-row"><label for="density">Air density</label><output id="density-out">1.168</output></div>
+          <input id="density" type="range" min="0.9" max="1.35" step="0.001" value="1.168">
+        </div>
+        <div class="control">
+          <div class="control-row"><label for="load">Generator load</label><output id="load-out">75%</output></div>
+          <input id="load" type="range" min="0.2" max="1" step="0.01" value="0.75">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="mono">03 / Rotor</span><b>Machine</b></div>
+        <div class="control" id="yaw-block">
+          <div class="control-row"><label>Yaw</label></div>
+          <div class="select-row" id="yaw">
+            <button data-yaw="auto" class="on">Auto align</button>
+            <button data-yaw="fixed">Fixed heading</button>
+          </div>
+        </div>
+        <div class="control">
+          <div class="control-row"><label>Reference scale</label><output id="scale-out">126 m</output></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="viewport" id="viewport">
+        <div class="canvas-host" id="lab-canvas"></div>
+        <div class="viewport-hud">
+          <div class="hud-top">
+            <div class="hud-tag">
+              <b id="hud-name">Conventional HAWT</b>
+              <span id="hud-sub">Three-blade horizontal axis</span>
+            </div>
+            <div class="views" id="views">
+              <button data-view="orbit" class="on">Orbit</button>
+              <button data-view="front">Front</button>
+              <button data-view="top">Top</button>
+            </div>
+          </div>
+          <div class="hud-foot">
+            <span>Wind <b id="hud-wind">7.1 m/s</b> · <span id="hud-dir">0°</span></span>
+            <span id="hud-rpm">0.0 rpm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric accent">
+          <span class="k">Electrical output</span>
+          <div class="v"><span id="m-power">803</span><i>kW</i></div>
+          <span class="sub" id="m-power-sub">steady-state estimate</span>
+        </div>
+        <div class="metric">
+          <span class="k">Rotor speed</span>
+          <div class="v"><span id="m-rpm">8.02</span><i>rpm</i></div>
+          <span class="sub" id="m-rpm-sub">tip speed 52.9 m/s</span>
+        </div>
+        <div class="metric">
+          <span class="k">Power coefficient</span>
+          <div class="v"><span id="m-cp">0.459</span><i>Cp</i></div>
+          <span class="sub" id="m-cp-sub">Betz limit 0.593</span>
+        </div>
+        <div class="metric">
+          <span class="k">Est. acoustic level</span>
+          <div class="v"><span id="m-noise">49.7</span><i>dBA</i></div>
+          <span class="sub">turbine-only model</span>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <span class="mono">Live trace</span>
+          <div class="chart-tabs" id="chart-tabs">
+            <button data-plot="power" class="on">Power</button>
+            <button data-plot="rpm">RPM</button>
+            <button data-plot="cp">Cp</button>
+            <button data-plot="noise">Noise</button>
+            <button data-plot="wind">Wind</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+          <div class="chart-empty" id="chart-empty">Press start to record a trace</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="readout panel">
+      <div class="panel-head"><span class="mono">04 / Telemetry</span><b>Readings</b></div>
+      <div class="ro-row"><span>Available wind power</span><b id="r-windpower">4.59 MW</b></div>
+      <div class="ro-row"><span>Aerodynamic power</span><b id="r-rotor">2.11 MW</b></div>
+      <div class="ro-row"><span>Electrical efficiency</span><b id="r-eff">39.0 %</b></div>
+      <div class="ro-row"><span>Tip-speed ratio</span><b id="r-tsr">7.40</b></div>
+      <div class="ro-row"><span>Swept area</span><b id="r-area">12 469 m²</b></div>
+      <div class="ro-row"><span>Session energy</span><b id="r-energy">0.000 kWh</b></div>
+      <div class="state-box" id="state-box">
+        <div class="lbl"><i></i><span id="state-label">Idle</span></div>
+        <p id="state-note">Press start to spin the rotor up to its operating speed.</p>
+      </div>
+      <button class="ghost-btn" id="compare-btn" style="width:100%;margin-top:12px">Compare all three rotors</button>
+      <p style="margin-top:14px;font-size:11.5px;line-height:1.55;color:var(--text-45)">Site presets use NASA POWER annual means at 50 m, extrapolated to 100 m. Noise is a comparative estimate, not a measurement.</p>
+    </aside>
+  </main>
+
+  <div class="transport">
+    <button class="play-btn" id="play">
+      <svg viewBox="0 0 12 12" id="play-icon"><path d="M2 1 L11 6 L2 11 Z"/></svg>
+      <span id="play-label">Start</span>
+    </button>
+    <div class="divider"></div>
+    <div class="speed" id="speed">
+      <button data-speed="1" class="on">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="5">5×</button>
+      <button data-speed="10">10×</button>
+    </div>
+    <span class="read">SIM <b id="t-clock">0.0 s</b></span>
+    <span class="read hide-sm">ENERGY <b id="t-energy">0.000 kWh</b></span>
+    <span class="spacer"></span>
+    <button class="ghost-btn" id="reset">Reset</button>
+  </div>
+</div>
+
+<div class="modal" id="site-modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Site presets</h2>
+        <p>Annual mean wind at 50 m from NASA POWER climatology, extrapolated to a 100 m hub with a power law (α 0.11 offshore, 0.18 onshore). Density is computed from each site's own surface pressure and temperature. Turbulence is an assumption, not data.</p>
+      </div>
+      <button class="modal-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="site-grid">
+      <div class="site-map">
+        <img src="world-map.svg" alt="World map of sites" width="720" height="360" style="width:100%;height:auto;display:block">
+        <div class="map-pins" id="modal-pins" style="inset:0"></div>
+      </div>
+      <div class="site-list" id="site-list"></div>
+    </div>
+    <p class="site-note">Source: NASA POWER climatology, annual means at 50 m. Hub-height values are extrapolated, not measured at 100 m.</p>
+  </div>
+</div>
+
+<div class="modal" id="compare-modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Same wind, three rotors</h2>
+        <p>Every value below is the model's steady state at the conditions set in the lab: <span id="cmp-conditions">7.1 m/s, 1.168 kg/m³, 12% turbulence</span>. Swept areas differ by design, so specific power is shown next to total output. The tubercle rotor deliberately shares the conventional rotor's aerodynamic model, so its power, speed and Cp are identical by construction; the only modelled difference is the acoustic estimate.</p>
+      </div>
+      <button class="modal-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="compare" id="compare-cols"></div>
+    <p class="site-note">Noise figures are comparative model estimates whose reference offsets encode the project's hypothesis. They are not measured sound levels.</p>
+  </div>
+</div>
+
+<script type="module" src="lab.js"></script>
+</body>
+</html>

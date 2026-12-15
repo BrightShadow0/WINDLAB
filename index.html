@@ -1,2 +1,166 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#07111d"/><title>WINDLAB | Turbine Simulation</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeolus — a wind turbine laboratory by BrightShadow</title>
+<meta name="description" content="Aeolus is an interactive laboratory comparing a conventional wind turbine, a whale-tubercle rotor and a twisted-panel vertical-axis design under the same wind, at thirteen real sites.">
+<meta name="theme-color" content="#f3f0e9">
+<meta property="og:title" content="Aeolus — a wind turbine laboratory">
+<meta property="og:description" content="Three rotors, one wind. An interactive reduced-order turbine model with real site climatology, honest about what it does not claim.">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg">
+<meta property="og:image" content="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="site-head" id="head">
+  <a class="brand" href="index.html" aria-label="Aeolus home">
+    <span class="mark">Aeolus</span>
+    <span class="by">by BrightShadow</span>
+  </a>
+  <nav class="nav">
+    <a href="lab.html">The lab</a>
+    <a href="notes.html">Model notes</a>
+    <a class="pill-link" href="https://github.com/BrightShadow0/WINDLAB" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow mono">Wind energy · digital laboratory</p>
+        <h1>Three rotors.<br>One <em>wind</em>.</h1>
+        <p class="lede">A reduced-order turbine laboratory: a conventional three-blade rotor, a whale-tubercle rotor and a twisted vertical-axis design, measured against each other under identical conditions.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="lab.html">Open the lab <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="notes.html">What the model claims</a>
+        </div>
+        <dl class="hero-meta">
+          <div><dt>Rotors</dt><dd>3 designs</dd></div>
+          <div><dt>Sites</dt><dd>13, real data</dd></div>
+          <div><dt>Reference scale</dt><dd>NREL 5-MW</dd></div>
+        </dl>
+      </div>
+      <div class="stage-card" id="hero-stage">
+        <div class="canvas-host" id="hero-canvas"></div>
+        <div class="stage-badge"><i class="dot-live"></i> Live model</div>
+        <div class="stage-caption">
+          <span>Conventional HAWT · <b id="hero-rpm">8.0</b> rpm</span>
+          <span id="hero-wind">7.1 m/s</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="acts" id="acts">
+    <div class="acts-scroll" id="acts-scroll">
+      <div class="acts-stage">
+        <div class="canvas-host" id="acts-canvas"></div>
+        <div class="acts-veil"></div>
+        <div class="acts-inner">
+          <div class="acts-copy" id="acts-copy">
+            <article class="act active" data-act="0">
+              <span class="index">01 — the baseline</span>
+              <h2>The rotor everyone<br>measures <em>against</em>.</h2>
+              <p class="claim">A 126 m three-blade rotor on a 90 m tower, running between 6.9 and 12.1 RPM. Every other design here is compared to this one, on the same wind, the same air and the same load.</p>
+              <p class="caveat"><b>Not claimed</b>No blade-element aerodynamics, no structural loads, no controller dynamics. This is a reduced-order model, not a certified turbine.</p>
+            </article>
+            <article class="act" data-act="1">
+              <span class="index">02 — the whale's edge</span>
+              <h2>Tubercles on the<br>leading <em>edge</em>.</h2>
+              <p class="claim">Humpback flipper geometry, copied onto the blade. The aerodynamic assumptions stay identical to the conventional rotor, so the only difference the model can show is acoustic.</p>
+              <p class="caveat"><b>Not claimed</b>The tubercles are illustrative geometry. No energy-yield benefit is modelled, and the published serration research tested different blades.</p>
+            </article>
+            <article class="act" data-act="2">
+              <span class="index">03 — the quiet vertical</span>
+              <h2>Slow, small,<br>and <em>sideways</em>.</h2>
+              <p class="claim">Two opposed twisted panels on a vertical shaft. It turns at a fraction of the tip speed, which is where its acoustic case comes from, and it gives up a lot of swept area to get there.</p>
+              <p class="caveat"><b>Not claimed</b>There is no measured Cp curve for this geometry. Efficiency, direction response and RPM limits are assumptions, not test data.</p>
+            </article>
+          </div>
+        </div>
+        <div class="acts-rail" id="acts-rail">
+          <button data-go="0" class="on"><i></i>Baseline</button>
+          <button data-go="1"><i></i>Tubercle</button>
+          <button data-go="2"><i></i>Vertical</button>
+        </div>
+        <div class="acts-hint"><span></span>Scroll</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="honesty">
+    <div class="wrap honesty-grid">
+      <div class="reveal">
+        <p class="eyebrow mono">The fine print, up front</p>
+        <h2>What this model<br>does not <em>claim</em>.</h2>
+        <p class="lede">The interesting part of a simulator is the list of things it cannot tell you. Four of them matter here.</p>
+        <a class="btn btn-ghost" style="margin-top:24px" href="notes.html">Read the model notes <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div class="claims reveal">
+        <div><span>01</span><p><b>The noise ordering is an assumption.</b> Reference offsets of 46, 43 and 41.5 dB are set by hand to encode the project's hypothesis. Nothing here is a measurement.</p></div>
+        <div><span>02</span><p><b>Efficiency curves are assumed.</b> Cp(λ) is a smooth fitted shape held below the Betz limit, not a wind-tunnel curve for any of these blades.</p></div>
+        <div><span>03</span><p><b>No CFD, no structural loads.</b> Dynamic stall, drivetrain compliance and controller behaviour are outside the model. Airflow particles are a visual cue, not streamlines.</p></div>
+        <div><span>04</span><p><b>Site presets are climatology, not a site survey.</b> Annual mean wind at 50 m from NASA POWER, extrapolated to hub height with a fixed power law.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sites">
+    <div class="wrap sites-grid">
+      <div class="reveal">
+        <p class="eyebrow mono">Site presets</p>
+        <h2>Thirteen sites,<br><em>real</em> wind data.</h2>
+        <p class="lede">Not four invented presets. Each site carries the annual mean wind speed at 50 m from NASA POWER climatology, an air density computed from its own surface pressure and temperature, and a turbulence figure labelled as an assumption.</p>
+        <div class="sites-stats">
+          <div><strong>13</strong><span>Sites</span></div>
+          <div><strong>6</strong><span>Continents</span></div>
+          <div><strong>50→100 m</strong><span>Hub extrapolation</span></div>
+        </div>
+        <div class="site-chips" id="site-chips"></div>
+      </div>
+      <div class="map-card reveal" id="map-card">
+        <img src="world-map.svg" alt="World map with the thirteen wind sites marked" width="720" height="360" style="width:100%;height:auto;display:block">
+        <div class="map-pins" id="map-pins"></div>
+        <div class="map-legend"><span>NASA POWER · annual mean wind at 50 m</span><span id="map-count">13 sites</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">Aeolus<em>.</em></div>
+        <p class="mono" style="margin-top:14px;color:var(--text-45)">A wind turbine laboratory · by BrightShadow</p>
+      </div>
+      <div class="foot-links">
+        <a href="lab.html">The lab →</a>
+        <a href="notes.html">Model notes →</a>
+        <a href="https://github.com/BrightShadow0/WINDLAB" target="_blank" rel="noopener">Source on GitHub →</a>
+        <a href="https://brightshadow.xyz" target="_blank" rel="noopener">BrightShadow portfolio →</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Reduced-order model · not for turbine sizing, safety or procurement</span>
+      <span>MIT · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="landing.js"></script>
+</body>
+</html>

@@ -1,19 +1,11 @@
 {
-  "name": "windlab-simulator",
+  "name": "aeolus-windlab",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
+  "description": "Aeolus, by BrightShadow: a reduced-order wind turbine laboratory",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@vitejs/plugin-react": "^5.0.4",
-    "vite": "^7.1.7",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
-    "three": "^0.180.0"
-  },
-  "devDependencies": {}
+    "dev": "python3 -m http.server 8000",
+    "build": "rm -rf dist && mkdir -p dist && cp index.html lab.html notes.html styles.css engine.js sites.js scene.js landing.js lab.js icon.svg world-map.svg dist/"
+  }
 }
