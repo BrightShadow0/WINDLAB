@@ -256,8 +256,8 @@ export function createScene(host, opts = {}) {
   const makeMulti = () => {
     const root = new THREE.Group();
     const towerMat = new THREE.MeshStandardMaterial({ color: 0xd5dbd6, roughness: 0.62, metalness: 0.06 });
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.75, 11.4, 48), towerMat);
-    tower.position.y = 5.7;
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.7, 9.9, 48), towerMat);
+    tower.position.y = 4.95;
     root.add(tower);
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.1, 0.44, 48), dark);
     plinth.position.y = 0.22;
@@ -266,36 +266,30 @@ export function createScene(host, opts = {}) {
     const frameMat = new THREE.MeshStandardMaterial({ color: 0xb9bdb6, roughness: 0.55, metalness: 0.3 });
     /* a truss frame at the top of the tower: two uprights, two cross members
        and diagonal bracing, all four rotors in the same plane */
-    for (const z of [-4.2, 4.2]) {
-      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.34, 8.4, 0.34), frameMat);
-      upright.position.set(0, 14.2, z);
+    for (const z of [-4.9, 4.9]) {
+      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.3, 10.0, 0.3), frameMat);
+      upright.position.set(0, 14.6, z);
       root.add(upright);
     }
-    for (const y of [10.1, 18.3]) {
-      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 9.0), frameMat);
+    for (const y of [9.6, 19.6]) {
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 10.4), frameMat);
       cross.position.set(0, y, 0);
       root.add(cross);
-      for (const z of [-4.2, 4.2]) {
-        const node = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), frameMat);
+      for (const z of [-4.9, 4.9]) {
+        const node = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), frameMat);
         node.position.set(0, y, z);
         root.add(node);
       }
     }
-    for (const dir of [1, -1]) {
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.16, 9.0, 0.16), frameMat);
-      brace.position.set(0, 14.2, 0);
-      brace.rotation.x = dir * 0.46;
-      root.add(brace);
-    }
     const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2.2, 24), frameMat);
-    yoke.position.y = 12.1;
+    yoke.position.y = 10.3;
     root.add(yoke);
 
     const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.44, metalness: 0.12, side: THREE.DoubleSide });
     const rotors = [];
-    for (const [y, z] of [[10.1, -4.2], [10.1, 4.2], [18.3, -4.2], [18.3, 4.2]]) {
+    for (const [y, z] of [[9.6, -4.9], [9.6, 4.9], [19.6, -4.9], [19.6, 4.9]]) {
       const head = new THREE.Group();
-      head.position.set(1.9, y, z);
+      head.position.set(1.7, y, z);
       root.add(head);
       const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
       body.scale.set(1.5, 0.52, 0.52);
@@ -310,7 +304,7 @@ export function createScene(host, opts = {}) {
       spinner.position.x = 0.46;
       rotor.add(spinner);
       for (let i = 0; i < 3; i++) {
-        const blade = hawtBlade(false, bladeMaterial, 4.55);
+        const blade = hawtBlade(false, bladeMaterial, 3.85);
         blade.rotation.x = (i * Math.PI * 2) / 3;
         rotor.add(blade);
       }
