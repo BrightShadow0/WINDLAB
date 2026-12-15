@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aeolus — a wind turbine laboratory by BrightShadow</title>
-<meta name="description" content="Aeolus is an interactive laboratory comparing a conventional wind turbine, a whale-tubercle rotor and a twisted-panel vertical-axis design under the same wind, at thirteen real sites.">
+<title>Aeolus - a wind turbine laboratory by BrightShadow</title>
+<meta name="description" content="Four rotor designs on one wind, so you can see what each one costs and buys.">
 <meta name="theme-color" content="#f3f0e9">
 <meta property="og:title" content="Aeolus — a wind turbine laboratory">
-<meta property="og:description" content="Three rotors, one wind. An interactive reduced-order turbine model with real site climatology, honest about what it does not claim.">
+<meta property="og:description" content="Four rotor designs on one wind, so you can see what each one costs and buys.">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.svg">
 <meta property="og:image" content="icon.svg">
@@ -41,14 +41,14 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="eyebrow mono">Wind energy · digital laboratory</p>
-        <h1>Three rotors.<br>One <em>wind</em>.</h1>
-        <p class="lede">A reduced-order turbine laboratory: a conventional three-blade rotor, a whale-tubercle rotor and a twisted vertical-axis design, measured against each other under identical conditions.</p>
+        <h1>Four rotors.<br>One <em>wind</em>.</h1>
+        <p class="lede">Three rotor designs on one model, so you can see what each one costs and buys. One of them carries humpback tubercles on its leading edge. Change the wind and the numbers move.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="lab.html">Open the lab <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="notes.html">What the model claims</a>
         </div>
         <dl class="hero-meta">
-          <div><dt>Rotors</dt><dd>3 designs</dd></div>
+          <div><dt>Rotors</dt><dd>4 designs</dd></div>
           <div><dt>Sites</dt><dd>13, real data</dd></div>
           <div><dt>Reference scale</dt><dd>NREL 5-MW</dd></div>
         </dl>
@@ -64,6 +64,18 @@
     </div>
   </section>
 
+  <section class="pullquote">
+    <div class="wrap">
+      <figure>
+        <blockquote><p>Biomimicry is innovation inspired by nature.</p></blockquote>
+        <figcaption>
+          <cite>Janine Benyus</cite>
+          <span class="src">Biomimicry: Innovation Inspired by Nature, 1997</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="acts" id="acts">
     <div class="acts-scroll" id="acts-scroll">
       <div class="acts-stage">
@@ -75,26 +87,33 @@
               <span class="index">01 — the baseline</span>
               <h2>The rotor everyone<br>measures <em>against</em>.</h2>
               <p class="claim">A 126 m three-blade rotor on a 90 m tower, running between 6.9 and 12.1 RPM. Every other design here is compared to this one, on the same wind, the same air and the same load.</p>
-              <p class="caveat"><b>Not claimed</b>No blade-element aerodynamics, no structural loads, no controller dynamics. This is a reduced-order model, not a certified turbine.</p>
+              <p class="caveat"><b>Not claimed</b>Blade aerodynamics, structural loads and the controller are not modelled. This is a comparison tool, not a certified turbine.</p>
             </article>
             <article class="act" data-act="1">
               <span class="index">02 — the whale's edge</span>
               <h2>Tubercles on the<br>leading <em>edge</em>.</h2>
-              <p class="claim">Humpback flipper geometry, copied onto the blade. The aerodynamic assumptions stay identical to the conventional rotor, so the only difference the model can show is acoustic.</p>
-              <p class="caveat"><b>Not claimed</b>The tubercles are illustrative geometry. No energy-yield benefit is modelled, and the published serration research tested different blades.</p>
+              <p class="claim">Humpback tubercles along the leading edge of the outer span. The lab applies a fitted modifier built from published CFD: a small penalty below 7 m/s, and gains above rated.</p>
+              <p class="caveat"><b>Not claimed</b>The modifier is a hypothesis about direction and size, not a measurement on this blade. The papers behind it are linked in the model notes.</p>
             </article>
             <article class="act" data-act="2">
-              <span class="index">03 — the quiet vertical</span>
-              <h2>Slow, small,<br>and <em>sideways</em>.</h2>
-              <p class="claim">Two opposed twisted panels on a vertical shaft. It turns at a fraction of the tip speed, which is where its acoustic case comes from, and it gives up a lot of swept area to get there.</p>
-              <p class="caveat"><b>Not claimed</b>There is no measured Cp curve for this geometry. Efficiency, direction response and RPM limits are assumptions, not test data.</p>
+              <span class="index">03 - four on one tower</span>
+              <h2>More swept area<br>per <em>tower</em>.</h2>
+              <p class="claim">Four 72 m rotors on one frame and one foundation: 30% more swept area than a single 126 m rotor, and a wake penalty because the rotors shadow each other.</p>
+              <p class="caveat"><b>Not claimed</b>The 7% array loss is an assumption, not a measurement. Frame stiffness, differential loading and individual rotor control are outside the model.</p>
+            </article>
+            <article class="act" data-act="3">
+              <span class="index">04 - lighter, downwind</span>
+              <h2>Same power.<br>Less <em>structure</em>.</h2>
+              <p class="claim">A downwind rotor with coned, ultralight blades. At the same swept area it makes the same power as the conventional machine; what changes is rotor mass and the bending load at the tower base.</p>
+              <p class="caveat"><b>Not claimed</b>The mass and load figures are assumptions for a concept rotor. No aeroelastic tailoring is modelled, and no power gain is claimed.</p>
             </article>
           </div>
         </div>
         <div class="acts-rail" id="acts-rail">
           <button data-go="0" class="on"><i></i>Baseline</button>
           <button data-go="1"><i></i>Tubercle</button>
-          <button data-go="2"><i></i>Vertical</button>
+          <button data-go="2"><i></i>Multi-rotor</button>
+          <button data-go="3"><i></i>Downwind</button>
         </div>
         <div class="acts-hint"><span></span>Scroll</div>
       </div>

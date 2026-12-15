@@ -122,9 +122,9 @@ function setType(t) {
   const m = MODELS[t];
   $('hud-name').textContent = m.name;
   $('hud-sub').textContent = m.sub;
-  $('scale-out').textContent = t === 'VAWT' ? '8.4 m' : '126 m';
-  $('yaw-block').style.display = t === 'VAWT' ? 'none' : '';
-  $('m-cp-sub').textContent = t === 'VAWT' ? 'assumed curve' : 'Betz limit 0.593';
+  $('scale-out').textContent = t === 'MULTI' ? '72 m x4' : '126 m';
+  $('yaw-block').style.display = '';
+  $('m-cp-sub').textContent = 'Betz limit 0.593';
   drawChart(true);
 }
 document.querySelectorAll('.switcher [data-type]').forEach((b) => b.addEventListener('click', () => setType(b.dataset.type)));
@@ -218,6 +218,8 @@ function render() {
   $('r-tsr').textContent = out.tsr.toFixed(2);
   $('r-area').textContent = nf.format(Math.round(out.area)) + ' m²';
   $('r-energy').textContent = (state.energy / 1000).toFixed(3) + ' kWh';
+  $('r-mass').textContent = Math.round(out.rotorMass) + ' t';
+  $('r-load').textContent = Math.round(out.towerLoad) + ' MN m';
   $('t-clock').textContent = state.clock.toFixed(1) + ' s';
   $('t-energy').textContent = (state.energy / 1000).toFixed(3) + ' kWh';
   $('hud-wind').textContent = out.wind.toFixed(1) + ' m/s';
@@ -387,6 +389,8 @@ $('compare-btn').addEventListener('click', () => {
       <div class="row"><span>Rotor speed</span><b>${out.rpm.toFixed(2)} rpm</b></div>
       <div class="row"><span>Power coefficient</span><b>${out.cp.toFixed(3)}</b></div>
       <div class="row"><span>Swept area</span><b>${nf.format(Math.round(out.area))} m²</b></div>
+      <div class="row"><span>Rotor mass</span><b>${Math.round(out.rotorMass)} t</b></div>
+      <div class="row"><span>Tower base load</span><b>${Math.round(out.towerLoad)} MN m</b></div>
     </div>`;
   }).join('');
   compareModal.hidden = false;

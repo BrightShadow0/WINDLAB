@@ -5,32 +5,65 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const VIEWS = {
-  orbit: { pos: [23, 18, 31], target: [0, 8.6, 0] },
-  wide: { pos: [34, 24, 44], target: [0, 8.6, 0] },
-  front: { pos: [38, 11, 0.01], target: [0, 7.4, 0] },
-  top: { pos: [0.01, 40, 0.01], target: [0, 5, 0] },
-  close: { pos: [26, 17, 34], target: [0, 8.6, 0] },
+  orbit: { pos: [24, 17, 32], target: [0, 7.2, 0] },
+  wide: { pos: [34, 23, 43], target: [0, 7.2, 0] },
+  front: { pos: [40, 12, 0.01], target: [0, 6.8, 0] },
+  top: { pos: [0.01, 46, 0.01], target: [0, 4, 0] },
+  close: { pos: [27, 17, 35], target: [0, 7.2, 0] },
 };
 
-function hawtBlade(bio, material) {
+const CHORD = [[0,0.62],[0.10,0.66],[0.22,1.05],[0.45,0.78],[0.70,0.52],[0.88,0.38],[1,0.20]];
+const TWIST = [[0,0.26],[0.18,0.20],[0.45,0.11],[0.75,0.05],[1,0.02]];
+const THICK = [[0,0.52],[0.09,0.44],[0.22,0.26],[0.5,0.20],[1,0.17]];
+const lerpTable = (table, t) => {
+  for (let i = 1; i < table.length; i++) {
+    const [t0, v0] = table[i - 1];
+    const [t1, v1] = table[i];
+    if (t <= t1) return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0 || 1);
+  }
+  return table[table.length - 1][1];
+};
+
+/* One blade: tapered and twisted, a cylindrical root that blends into an aerofoil,
+   a swept tip and a little coning. Tubercles are a sine series on the leading edge
+   of the outer span only, amplitude 10% chord and wavelength 0.42 chord, both
+   inside the range reported in the literature. */
+function hawtBlade(bio, material, R = 8.05) {
   const group = new THREE.Group();
+  const rows = 120, cols = 22, r0 = 0.62;
   const positions = [], indices = [];
-  const rows = 64, cols = 18, r0 = 0.72, r1 = 8.05;
   for (let side = 0; side < 2; side++) {
     const offset = positions.length / 3;
     for (let i = 0; i <= rows; i++) {
-      const t = i / rows, r = r0 + (r1 - r0) * t;
-      const chord = 0.2 + 1.02 * Math.pow(1 - t, 0.72);
-      const sweep = 0.12 * Math.sin(t * Math.PI * 0.85) + 0.22 * t * t;
-      const twist = (1 - t) * 0.19;
+      const t = i / rows, r = r0 + (R - r0) * t;
+      const chord = lerpTable(CHORD, t);
+      const twist = lerpTable(TWIST, t);
+      const ratio = lerpTable(THICK, t);
+      const sweep = 0.34 * Math.pow(t, 3.2);
+      const cone = 0.075 * (r - r0);
+      const round = t < 0.09 ? 1 - t / 0.09 : 0;
+      const le = 0.42 * chord;
+      const tubercle = bio && t > 0.34
+        ? 0.10 * chord * Math.sin((2 * Math.PI * (r - r0 - (R - r0) * 0.34)) / (0.42 * chord))
+        : 0;
       for (let j = 0; j <= cols; j++) {
         const u = j / cols;
-        const thickness = (0.13 * Math.pow(1 - t, 0.55) + 0.008) * Math.sin(Math.PI * u);
-        const camber = 0.045 * Math.sin(Math.PI * u) * (1 - t * 0.3);
-        const tubercle = bio ? 0.11 * Math.sin(((r - r0) * Math.PI * 2) / 1.18) * Math.exp(-u * 9) : 0;
-        const chordPos = (u - 0.3) * chord + sweep + tubercle;
-        const sectionZ = (side === 0 ? 1 : -1) * (thickness + camber);
-        positions.push(sectionZ * Math.cos(twist), r, chordPos + sectionZ * Math.sin(twist));
+        const thick = 0.5 * ratio * chord * Math.sin(Math.PI * Math.pow(u, 0.86)) * (1 - 0.25 * u);
+        const camber = 0.05 * chord * Math.sin(Math.PI * u) * (1 - round);
+        const lead = u > 0.72 ? tubercle * Math.pow((u - 0.72) / 0.28, 1.4) : 0;
+        /* owl trailing-edge serrations: a sawtooth notch along the trailing edge */
+        const serration = bio && u < 0.14
+          ? -0.055 * chord * (0.5 + 0.5 * Math.cos((2 * Math.PI * (r - r0)) / (0.5 * chord))) * Math.pow((0.14 - u) / 0.14, 0.7)
+          : 0;
+        const along = (u - 0.32) * chord + sweep + lead + serration;
+        /* shark-skin riblets: a fine longitudinal ripple on the outer surface */
+        const rib = bio && u > 0.3 && u < 0.78 ? 0.012 * Math.sin((2 * Math.PI * u) / 0.11) : 0;
+        const sectionZ = (side === 0 ? 1 : -1) * (thick + camber + rib);
+        const radius = 0.5 * ratio * chord * round;
+        const px = cone + sectionZ * Math.cos(twist) - along * Math.sin(twist) * 0;
+        const pz = along + sectionZ * Math.sin(twist) * 0;
+        const cylX = 0.5 * ratio * chord * Math.cos(Math.PI * u) * round;
+        positions.push(px + cylX, r, pz);
       }
     }
     for (let i = 0; i < rows; i++) {
@@ -46,9 +79,6 @@ function hawtBlade(bio, material) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   group.add(new THREE.Mesh(geo, material));
-  const fairing = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16), material);
-  fairing.position.y = 0.68;
-  group.add(fairing);
   return group;
 }
 
@@ -84,6 +114,9 @@ export function createScene(host, opts = {}) {
   const key = new THREE.DirectionalLight(0xfff4e8, 2.5);
   key.position.set(14, 26, 16);
   scene.add(key);
+  const fillUp = new THREE.DirectionalLight(0xdfe8e4, 0.85);
+  fillUp.position.set(-8, -6, 14);
+  scene.add(fillUp);
   const rim = new THREE.DirectionalLight(0x9fc7d8, 1.1);
   rim.position.set(-18, 12, -14);
   scene.add(rim);
@@ -132,40 +165,84 @@ export function createScene(host, opts = {}) {
   shadow.position.y = 0.02;
   scene.add(shadow);
 
+  /* ground disc, so every machine visibly stands on something */
+  const gCanvas = document.createElement('canvas');
+  gCanvas.width = gCanvas.height = 256;
+  const gctx = gCanvas.getContext('2d');
+  const gg = gctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+  gg.addColorStop(0, 'rgba(150,170,168,0.30)');
+  gg.addColorStop(0.45, 'rgba(120,140,138,0.13)');
+  gg.addColorStop(1, 'rgba(120,140,138,0)');
+  gctx.fillStyle = gg;
+  gctx.fillRect(0, 0, 256, 256);
+  const groundDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(26, 64),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gCanvas), transparent: true, depthWrite: false }),
+  );
+  groundDisc.rotation.x = -Math.PI / 2;
+  groundDisc.position.y = 0.01;
+  scene.add(groundDisc);
+
   /* turbines */
   const turbines = {};
   const makeHawt = (bio) => {
     const root = new THREE.Group();
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.58, 10.5, 40), steel);
-    tower.position.y = 5.25;
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0xd5dbd6, roughness: 0.62, metalness: 0.06 });
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 1.42, 12, 48), towerMat);
+    tower.position.y = 6;
     root.add(tower);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.7, 0.2, 40), dark);
-    base.position.y = 0.1;
-    root.add(base);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.66, 0.42, 48), dark);
+    plinth.position.y = 0.21;
+    root.add(plinth);
+
     const yawHead = new THREE.Group();
-    yawHead.position.y = 10.5;
+    yawHead.position.y = 12;
+    yawHead.rotation.z = 0.087;            /* five degrees of rotor tilt */
     root.add(yawHead);
-    const nacelle = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 26), dark);
-    nacelle.scale.set(2.35, 0.58, 0.72);
-    nacelle.position.x = -0.25;
+
+    /* streamlined nacelle, revolved around the shaft axis */
+    const profile = [
+      [0.10, -3.30], [0.42, -3.05], [0.72, -2.55], [0.95, -1.85],
+      [1.04, -1.00], [1.00, -0.20], [0.86, 0.55], [0.62, 1.10],
+      [0.40, 1.45], [0.10, 1.62],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const nacelleGeo = new THREE.LatheGeometry(profile, 40);
+    nacelleGeo.rotateZ(-Math.PI / 2);
+    const nacelle = new THREE.Mesh(nacelleGeo, new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
     yawHead.add(nacelle);
-    const housing = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 22), steel);
-    housing.scale.set(0.72, 0.43, 0.53);
-    housing.position.x = -1.85;
-    yawHead.add(housing);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 24), steel);
-    shaft.rotation.z = Math.PI / 2;
-    shaft.position.x = 1.65;
-    yawHead.add(shaft);
+
     const rotor = new THREE.Group();
-    rotor.position.x = 2.35;
+    rotor.position.x = 1.72;
     yawHead.add(rotor);
-    rotor.add(new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), steel));
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 36), bio ? bladeMat(0xe4ece8) : bladeMat(0xe8e6e0));
-    spinner.rotation.z = -Math.PI / 2;
-    spinner.position.x = 0.72;
-    rotor.add(spinner);
-    const mat = bio ? bladeMat(0xeaf2ee) : bladeMat(0xf3f1eb);
+
+    const hubGeo = new THREE.SphereGeometry(0.62, 32, 24);
+    rotor.add(new THREE.Mesh(hubGeo, steel));
+    if (bio) {
+      /* samara-inspired hub cone: a fluted cone that spins up the flow at the root */
+      const coneMat = new THREE.MeshStandardMaterial({ color: 0xf0eee7, roughness: 0.4, metalness: 0.15 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.7, 44), coneMat);
+      cone.rotation.z = -Math.PI / 2;
+      cone.position.x = 0.92;
+      rotor.add(cone);
+      for (let k = 0; k < 6; k++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.05), coneMat);
+        const a = (k / 6) * Math.PI * 2;
+        fin.position.set(0.75, Math.cos(a) * 0.38, Math.sin(a) * 0.38);
+        fin.rotation.x = -a;
+        fin.rotation.z = 0.16;
+        rotor.add(fin);
+      }
+    } else {
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.5, 40), new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.45, metalness: 0.1 }));
+      spinner.rotation.z = -Math.PI / 2;
+      spinner.position.x = 0.86;
+      rotor.add(spinner);
+    }
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: bio ? 0xeef3ef : 0xf4f2ec, roughness: 0.44, metalness: 0.12, side: THREE.DoubleSide,
+      flatShading: false,
+    });
     for (let i = 0; i < 3; i++) {
       const blade = hawtBlade(bio, mat);
       blade.rotation.x = (i * Math.PI * 2) / 3;
@@ -173,69 +250,96 @@ export function createScene(host, opts = {}) {
     }
     return { root, rotor, yawHead, spinAxis: 'x' };
   };
-  const makeVawt = () => {
+
+  /* Multi-rotor: one tower, one frame, four smaller rotors in a two-by-two
+     arrangement. Each rotor is a real rotor, not a decoration. */
+  const makeMulti = () => {
     const root = new THREE.Group();
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 15.4, 32), steel);
-    mast.position.y = 8;
-    root.add(mast);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1, 0.34, 40), dark);
-    foot.position.y = 0.62;
-    root.add(foot);
-    const rotor = new THREE.Group();
-    rotor.position.y = 8;
-    root.add(rotor);
-    const mat = bladeMat(0xe8e6e0);
-    for (let i = 0; i < 2; i++) {
-      const side = i === 0 ? 1 : -1;
-      const blade = new THREE.Group();
-      const pos = [], idx = [];
-      const rows = 64, cols = 20, H = 7.5, W = 1.48;
-      for (let face = 0; face < 2; face++) {
-        const offset = pos.length / 3;
-        for (let r = 0; r <= rows; r++) {
-          const t = r / rows, y = (t - 0.5) * H, twist = t * Math.PI;
-          const ca = Math.cos(twist), sa = Math.sin(twist);
-          for (let c = 0; c <= cols; c++) {
-            const u = c / cols, local = (u - 0.5) * W;
-            const thickness = (0.105 * Math.sin(Math.PI * u) + 0.012) * (0.82 + 0.18 * Math.sin(Math.PI * t));
-            const camber = 0.035 * Math.sin(Math.PI * u);
-            const sign = face === 0 ? 1 : -1;
-            const chordX = local * ca, chordZ = local * sa;
-            const normalX = -sa, normalZ = ca;
-            const bulge = sign * (thickness + camber);
-            pos.push(side * (2.72 + chordX + normalX * bulge), y, chordZ + normalZ * bulge);
-          }
-        }
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const a = offset + r * (cols + 1) + c, b = a + cols + 1;
-            if (face === 0) idx.push(a, b, a + 1, a + 1, b, b + 1);
-            else idx.push(a, a + 1, b, a + 1, b + 1, b);
-          }
-        }
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0xd5dbd6, roughness: 0.62, metalness: 0.06 });
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.85, 14.4, 48), towerMat);
+    tower.position.y = 7.2;
+    root.add(tower);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.1, 0.44, 48), dark);
+    plinth.position.y = 0.22;
+    root.add(plinth);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xb9bdb6, roughness: 0.55, metalness: 0.3 });
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9.4, 0.9), frameMat);
+    spine.position.y = 14.2;
+    root.add(spine);
+    for (const y of [10.2, 18.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 9.6), frameMat);
+      beam.position.y = y;
+      root.add(beam);
+      for (const z of [-4.2, 4.2]) {
+        const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.6, 12), frameMat);
+        stay.rotation.z = Math.PI / 2;
+        stay.position.set(1.3, y, z);
+        root.add(stay);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      blade.add(new THREE.Mesh(g, mat));
+    }
+
+    const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.44, metalness: 0.12, side: THREE.DoubleSide });
+    const rotors = [];
+    for (const [y, z] of [[10.2, -4.2], [10.2, 4.2], [18.2, -4.2], [18.2, 4.2]]) {
+      const head = new THREE.Group();
+      head.position.set(2.2, y, z);
+      root.add(head);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
+      body.scale.set(1.5, 0.52, 0.52);
+      body.position.x = -0.5;
+      head.add(body);
+      const rotor = new THREE.Group();
+      rotor.position.x = 0.75;
+      head.add(rotor);
+      rotor.add(new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), steel));
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.8, 28), new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.45, metalness: 0.1 }));
+      spinner.rotation.z = -Math.PI / 2;
+      spinner.position.x = 0.46;
+      rotor.add(spinner);
+      for (let i = 0; i < 3; i++) {
+        const blade = hawtBlade(false, bladeMaterial, 4.55);
+        blade.rotation.x = (i * Math.PI * 2) / 3;
+        rotor.add(blade);
+      }
+      rotors.push(rotor);
+    }
+    return { root, rotor: rotors[0], rotors, yawHead: null, spinAxis: 'x' };
+  };
+
+  /* Downwind morphing rotor: same rotor plane as the conventional machine, moved
+     behind the tower, with coned blades and a slim, light rotor. */
+  const makeDownwind = () => {
+    const built = makeHawt(false);
+    const { root, yawHead } = built;
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0xd5dbd6, roughness: 0.62, metalness: 0.06 });
+    yawHead.clear();
+    const nacelle = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 2.6, 12, 24), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
+    nacelle.rotation.z = Math.PI / 2;
+    nacelle.position.x = 0.4;
+    yawHead.add(nacelle);
+    const rotor = new THREE.Group();
+    rotor.position.x = -2.0;
+    yawHead.add(rotor);
+    rotor.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 26, 20), steel));
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 32), new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.45, metalness: 0.1 }));
+    spinner.rotation.z = Math.PI / 2;
+    spinner.position.x = -0.62;
+    rotor.add(spinner);
+    const lightBlade = new THREE.MeshStandardMaterial({ color: 0xeceee6, roughness: 0.5, metalness: 0.08, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) {
+      const blade = hawtBlade(false, lightBlade, 8.05);
+      blade.scale.set(1, 1, 0.86);
+      blade.rotation.set((i * Math.PI * 2) / 3, 0, 0.10);   /* coning */
       rotor.add(blade);
     }
-    for (const y of [4.18, 11.82]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.15, 5.35, 20), steel);
-      arm.rotation.z = Math.PI / 2;
-      arm.position.y = y;
-      root.add(arm);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 28), accent);
-      collar.position.y = y;
-      root.add(collar);
-    }
-    return { root, rotor, yawHead: null, spinAxis: 'y' };
+    return { root, rotor, yawHead, spinAxis: 'x' };
   };
 
   turbines.HAWT = makeHawt(false);
   turbines.BIO_HAWT = makeHawt(true);
-  turbines.VAWT = makeVawt();
+  turbines.MULTI = makeMulti();
+  turbines.DOWNWIND = makeDownwind();
   for (const key of Object.keys(turbines)) {
     scene.add(turbines[key].root);
   }
@@ -275,9 +379,8 @@ export function createScene(host, opts = {}) {
       o.visible = value > 0.01;
     });
   }
-  const fade = { HAWT: 1, BIO_HAWT: 0, VAWT: 0 };
-  applyOpacity(turbines.BIO_HAWT.root, 0);
-  applyOpacity(turbines.VAWT.root, 0);
+  const fade = { HAWT: 1, BIO_HAWT: 0, MULTI: 0, DOWNWIND: 0 };
+  for (const key of Object.keys(turbines)) if (key !== 'HAWT') applyOpacity(turbines[key].root, 0);
 
   let yawAngle = 0, fieldAngle = 0, elapsed = 0, frame = null;
   let camTween = null;
@@ -326,7 +429,8 @@ export function createScene(host, opts = {}) {
 
     const active = turbines[state.type];
     if (state.running) {
-      active.rotor.rotation[active.spinAxis] += (state.rpm * Math.PI) / 1800 * 0.6 * state.timeScale * (dt / 0.016);
+      const spin = (state.rpm * Math.PI) / 1800 * 0.6 * state.timeScale * (dt / 0.016);
+      for (const r of active.rotors || [active.rotor]) r.rotation[active.spinAxis] += spin;
     }
     if (active.yawHead) {
       const goal = state.yawMode === 'fixed' ? 0 : -THREE.MathUtils.degToRad(state.direction);
@@ -359,9 +463,9 @@ export function createScene(host, opts = {}) {
     /* hero camera drift */
     if (state.hero) {
       heroAngle += dt * 0.055;
-      const radius = 36 + Math.sin(elapsed * 0.18) * 2.4;
-      camera.position.set(Math.cos(heroAngle) * radius, 14.5 + Math.sin(elapsed * 0.22) * 1.6 - pointer.y * 1.8, Math.sin(heroAngle) * radius);
-      tmpTarget.set(pointer.x * 2.6, 8.8 + pointer.y * 1.0, 0);
+      const radius = 35 + Math.sin(elapsed * 0.18) * 2.2;
+      camera.position.set(Math.cos(heroAngle) * radius, 15.5 + Math.sin(elapsed * 0.22) * 1.6 - pointer.y * 1.8, Math.sin(heroAngle) * radius);
+      tmpTarget.set(pointer.x * 2.6, 7.6 + pointer.y * 1.0, 0);
       camera.lookAt(tmpTarget);
     } else if (camTween) {
       camTween.t = Math.min(1, camTween.t + dt / camTween.dur);

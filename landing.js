@@ -37,7 +37,7 @@ const actsSection = document.getElementById('acts');
 const scrollHost = document.getElementById('acts-scroll');
 const actsEls = [...document.querySelectorAll('.act')];
 const railBtns = [...document.querySelectorAll('#acts-rail button')];
-const TYPES = ['HAWT', 'BIO_HAWT', 'VAWT'];
+const TYPES = ['HAWT', 'BIO_HAWT', 'MULTI', 'DOWNWIND'];
 let actsScene = null;
 let currentAct = 0;
 
@@ -72,8 +72,8 @@ function setAct(i, instant) {
   railBtns.forEach((b, k) => b.classList.toggle('on', k === i));
   const s = ensureActsScene();
   s.setType(TYPES[i]);
-  s.setParams({ rpm: steadyState(TYPES[i], heroParams).rpm, turbulence: i === 2 ? 6 : heroParams.turbulence });
-  s.setView(i === 1 ? 'close' : 'wide');
+  s.setParams({ rpm: steadyState(TYPES[i], heroParams).rpm, turbulence: heroParams.turbulence });
+  s.setView(i === 1 || i === 2 ? 'close' : 'wide');
 }
 
 let lastScrollY = window.scrollY;
@@ -81,7 +81,7 @@ function updateActs() {
   const rect = scrollHost.getBoundingClientRect();
   const total = rect.height - window.innerHeight;
   const progress = Math.max(0, Math.min(1, -rect.top / Math.max(1, total)));
-  const idx = progress < 0.36 ? 0 : progress < 0.7 ? 1 : 2;
+  const idx = progress < 0.28 ? 0 : progress < 0.52 ? 1 : progress < 0.76 ? 2 : 3;
   if (idx !== currentAct) setAct(idx);
   if (actsScene) {
     const vel = Math.min(0.6, Math.abs(window.scrollY - lastScrollY) / 90);
@@ -102,7 +102,7 @@ railBtns.forEach((b) => b.addEventListener('click', () => {
   const rect = scrollHost.getBoundingClientRect();
   const top = window.scrollY + rect.top;
   const total = rect.height - window.innerHeight;
-  const target = top + total * [0.12, 0.5, 0.88][i];
+  const target = top + total * [0.10, 0.38, 0.63, 0.88][i];
   window.scrollTo({ top: target, behavior: reduceMotion ? 'auto' : 'smooth' });
 }));
 

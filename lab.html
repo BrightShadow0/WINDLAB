@@ -31,7 +31,8 @@
     <div class="switcher" role="tablist" aria-label="Turbine design">
       <button role="tab" data-type="HAWT" class="on">Conventional</button>
       <button role="tab" data-type="BIO_HAWT">Tubercle</button>
-      <button role="tab" data-type="VAWT">Vertical axis</button>
+      <button role="tab" data-type="MULTI">Multi-rotor</button>
+      <button role="tab" data-type="DOWNWIND">Downwind</button>
     </div>
     <span class="spacer"></span>
     <button class="site-chip" id="site-btn">
@@ -170,11 +171,13 @@
       <div class="ro-row"><span>Tip-speed ratio</span><b id="r-tsr">7.40</b></div>
       <div class="ro-row"><span>Swept area</span><b id="r-area">12 469 m²</b></div>
       <div class="ro-row"><span>Session energy</span><b id="r-energy">0.000 kWh</b></div>
+      <div class="ro-row"><span>Rotor mass</span><b id="r-mass">110 t</b></div>
+      <div class="ro-row"><span>Tower base load</span><b id="r-load">100 MN m</b></div>
       <div class="state-box" id="state-box">
         <div class="lbl"><i></i><span id="state-label">Idle</span></div>
         <p id="state-note">Press start to spin the rotor up to its operating speed.</p>
       </div>
-      <button class="ghost-btn" id="compare-btn" style="width:100%;margin-top:12px">Compare all three rotors</button>
+      <button class="ghost-btn" id="compare-btn" style="width:100%;margin-top:12px">Compare all four rotors</button>
       <p style="margin-top:14px;font-size:11.5px;line-height:1.55;color:var(--text-45)">Site presets use NASA POWER annual means at 50 m, extrapolated to 100 m. Noise is a comparative estimate, not a measurement.</p>
     </aside>
   </main>
@@ -224,8 +227,8 @@
   <div class="modal-card">
     <div class="modal-head">
       <div>
-        <h2>Same wind, three rotors</h2>
-        <p>Every value below is the model's steady state at the conditions set in the lab: <span id="cmp-conditions">7.1 m/s, 1.168 kg/m³, 12% turbulence</span>. Swept areas differ by design, so specific power is shown next to total output. The tubercle rotor deliberately shares the conventional rotor's aerodynamic model, so its power, speed and Cp are identical by construction; the only modelled difference is the acoustic estimate.</p>
+        <h2>Same wind, four rotors</h2>
+        <p>Every value below is the model's steady state at the conditions set in the lab: <span id="cmp-conditions">7.1 m/s, 1.168 kg/m³, 12% turbulence</span>. Swept areas differ by design, so specific power is shown next to total output. The tubercle rotor carries a fitted modifier built from published CFD: a small penalty below 7 m/s and gains above rated. It is a hypothesis about direction and size, not a measurement. See the model notes for the papers.</p>
       </div>
       <button class="modal-close" data-close aria-label="Close">✕</button>
     </div>
