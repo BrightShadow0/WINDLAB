@@ -287,6 +287,27 @@ body.dark .btn-ghost:hover { border-color: var(--text); color: var(--text); }
 .src-list a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-30); }
 .src-list a:hover { text-decoration-color: var(--signal); }
 
+
+/* ---------- the wider case ---------- */
+.case { padding: clamp(56px, 9vw, 118px) 0 clamp(48px, 8vw, 104px); border-top: 1px solid var(--rule); }
+.case-head { max-width: 720px; }
+.case-head h2 { font-family: var(--serif); font-size: clamp(30px, 4vw, 54px); line-height: 1.02; letter-spacing: -0.02em; margin-top: 14px; }
+.case-head h2 em { font-style: italic; color: var(--signal); }
+.case-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); margin-top: clamp(30px, 4vw, 52px); }
+.case-col h3 { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-55); padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.case-col ul { list-style: none; margin: 0; padding: 0; }
+.case-col li { position: relative; padding: 14px 0 14px 22px; font-size: 15px; line-height: 1.55; color: var(--ink-70); border-bottom: 1px solid var(--rule-soft, rgba(0,0,0,0.08)); }
+.case-col li::before { content: ""; position: absolute; left: 0; top: 22px; width: 7px; height: 1px; background: var(--signal); }
+.case-col sup { font-size: 9px; color: var(--ink-45); margin-left: 3px; }
+.case-turn { max-width: 760px; margin-top: clamp(32px, 4vw, 54px); font-size: clamp(16px, 1.5vw, 19px); line-height: 1.62; color: var(--ink); }
+.case-src { list-style: none; margin: clamp(26px, 3vw, 40px) 0 0; padding: 0; display: grid; gap: 7px; max-width: 820px; }
+.case-src li { font-family: var(--mono); font-size: 10.5px; line-height: 1.6; letter-spacing: 0.02em; color: var(--ink-45); display: flex; gap: 8px; }
+.case-src span { color: var(--signal); }
+.case-src a { color: var(--ink-55); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 860px) {
+  .case-grid { grid-template-columns: 1fr; gap: 30px; }
+}
+
 /* ---------- pull quote ---------- */
 .pullquote { padding: clamp(56px, 9vw, 118px) 0 clamp(48px, 8vw, 104px); border-top: 1px solid var(--rule); }
 .pullquote figure { max-width: 880px; margin: 0 auto; text-align: center; }
