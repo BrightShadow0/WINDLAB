@@ -202,9 +202,9 @@ export function createScene(host, opts = {}) {
 
     /* streamlined nacelle, revolved around the shaft axis */
     const profile = [
-      [0.10, -3.30], [0.42, -3.05], [0.72, -2.55], [0.95, -1.85],
-      [1.04, -1.00], [1.00, -0.20], [0.86, 0.55], [0.62, 1.10],
-      [0.40, 1.45], [0.10, 1.62],
+      [0.08, -4.10], [0.26, -3.90], [0.44, -3.45], [0.58, -2.70],
+      [0.64, -1.60], [0.64, -0.50], [0.58, 0.45], [0.44, 1.15],
+      [0.28, 1.55], [0.08, 1.70],
     ].map(([r, y]) => new THREE.Vector2(r, y));
     const nacelleGeo = new THREE.LatheGeometry(profile, 40);
     nacelleGeo.rotateZ(-Math.PI / 2);
@@ -224,10 +224,10 @@ export function createScene(host, opts = {}) {
       cone.rotation.z = -Math.PI / 2;
       cone.position.x = 0.92;
       rotor.add(cone);
-      for (let k = 0; k < 6; k++) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.05), coneMat);
-        const a = (k / 6) * Math.PI * 2;
-        fin.position.set(0.75, Math.cos(a) * 0.38, Math.sin(a) * 0.38);
+      for (let k = 0; k < 3; k++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.1, 0.035), coneMat);
+        const a = (k / 3) * Math.PI * 2;
+        fin.position.set(0.62, Math.cos(a) * 0.3, Math.sin(a) * 0.3);
         fin.rotation.x = -a;
         fin.rotation.z = 0.16;
         rotor.add(fin);
@@ -256,34 +256,46 @@ export function createScene(host, opts = {}) {
   const makeMulti = () => {
     const root = new THREE.Group();
     const towerMat = new THREE.MeshStandardMaterial({ color: 0xd5dbd6, roughness: 0.62, metalness: 0.06 });
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.85, 14.4, 48), towerMat);
-    tower.position.y = 7.2;
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.75, 11.4, 48), towerMat);
+    tower.position.y = 5.7;
     root.add(tower);
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 2.1, 0.44, 48), dark);
     plinth.position.y = 0.22;
     root.add(plinth);
 
     const frameMat = new THREE.MeshStandardMaterial({ color: 0xb9bdb6, roughness: 0.55, metalness: 0.3 });
-    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9.4, 0.9), frameMat);
-    spine.position.y = 14.2;
-    root.add(spine);
-    for (const y of [10.2, 18.2]) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 9.6), frameMat);
-      beam.position.y = y;
-      root.add(beam);
+    /* a truss frame at the top of the tower: two uprights, two cross members
+       and diagonal bracing, all four rotors in the same plane */
+    for (const z of [-4.2, 4.2]) {
+      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.34, 8.4, 0.34), frameMat);
+      upright.position.set(0, 14.2, z);
+      root.add(upright);
+    }
+    for (const y of [10.1, 18.3]) {
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 9.0), frameMat);
+      cross.position.set(0, y, 0);
+      root.add(cross);
       for (const z of [-4.2, 4.2]) {
-        const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.6, 12), frameMat);
-        stay.rotation.z = Math.PI / 2;
-        stay.position.set(1.3, y, z);
-        root.add(stay);
+        const node = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), frameMat);
+        node.position.set(0, y, z);
+        root.add(node);
       }
     }
+    for (const dir of [1, -1]) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.16, 9.0, 0.16), frameMat);
+      brace.position.set(0, 14.2, 0);
+      brace.rotation.x = dir * 0.46;
+      root.add(brace);
+    }
+    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2.2, 24), frameMat);
+    yoke.position.y = 12.1;
+    root.add(yoke);
 
     const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.44, metalness: 0.12, side: THREE.DoubleSide });
     const rotors = [];
-    for (const [y, z] of [[10.2, -4.2], [10.2, 4.2], [18.2, -4.2], [18.2, 4.2]]) {
+    for (const [y, z] of [[10.1, -4.2], [10.1, 4.2], [18.3, -4.2], [18.3, 4.2]]) {
       const head = new THREE.Group();
-      head.position.set(2.2, y, z);
+      head.position.set(1.9, y, z);
       root.add(head);
       const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
       body.scale.set(1.5, 0.52, 0.52);

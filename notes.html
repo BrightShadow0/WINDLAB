@@ -78,6 +78,15 @@
       </ul>
       <p><b>What this does not claim.</b> The modifier is deliberately small next to the post-stall numbers in the literature, because those come from stalled flow, not from rated operation. The lab cannot show that a tubercled blade would produce more annual energy at a real site. It shows the direction and rough size of the effect those papers report, at the wind speed you set.</p>
 
+      <h2 id="composite">The other three inspirations</h2>
+      <p>The bio-inspired machine carries three more effects besides the tubercles. All three are small, and each is labelled by where its number comes from.</p>
+      <ul class="src-list">
+        <li><b>Owl trailing-edge serrations: acoustic only.</b> A term in the noise estimate, up to -2.6 dB at operating speed, and nothing in the power curve. Trailing-edge serrations are the standard treatment for broadband trailing-edge noise in the aeroacoustics literature; the size of the reduction here is a modelling assumption, not a measured figure for this blade.</li>
+        <li><b>Shark-skin riblets: a small Cp gain.</b> Rib surfaces aligned with the flow reduce turbulent skin-friction drag, which is the finding reviewed by Dean and Bhushan, <i>Phil. Trans. R. Soc. A</i> 368 (2010), doi:10.1098/rsta.2010.0201. The review reports single-digit percentage drag reductions at laboratory scale. The model applies a flat 1.2% gain to Cp, which is at the cautious end of that, and it is an assumption about how much of the blade could be covered, not a result.</li>
+        <li><b>Samara-inspired hub cone: low-wind starting torque.</b> A fluted cone at the hub that adds up to 9% Cp at low tip-speed ratio, so it lifts the bottom of the curve rather than the peak. The shape is the PowerCone idea, which Biome Renewables presents as a vendor claim of increased annual energy; this model does not use that figure. The 9% here is a modelling assumption for a starting-torque benefit.</li>
+      </ul>
+      <p><b>Not modelled, and not claimed.</b> Lotus-leaf coatings for soiling and ice, which claim to keep surfaces clean and reduce icing losses. Fish-school spacing for wind farm layout, which claims to cut wake losses between turbines. Honeycomb cores for blade mass, which claim stiffness at lower weight. Flexible palm-frond style rotors for storm loads, which claim to shed load in extreme wind. None of these is in the model, and no figure is given for any of them.</p>
+
       <h2 id="sites">Site data</h2>
       <p>Each preset carries a real annual mean wind speed at 50 m and an air density derived from that site's own surface pressure and 2 m temperature, both from NASA POWER climatology:</p>
       <div class="eq">rho = P / (R · T),  R = 287.05 J/(kg·K)<br>v100 = v50 · (100/50)^alpha,  alpha = 0.11 offshore, 0.18 onshore</div>
