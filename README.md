@@ -1,15 +1,15 @@
 # Aeolus, by BrightShadow
 
-A reduced-order wind turbine laboratory. Three rotors, one set of conditions, an honest list of what the model cannot tell you.
+A reduced-order wind turbine laboratory. Four rotors, one set of conditions, an honest list of what the model cannot tell you.
 
 Live: landing page, `lab.html`, and `notes.html` (model notes).
 
 ## What it does
 
-- **Three designs** in one 3D scene: a conventional three-blade horizontal-axis rotor, a whale-tubercle variant of the same blade, and a twisted vertical-axis design. Switching designs cross-fades the geometry instead of rebuilding the scene.
+- **Four designs** in one 3D scene: a conventional three-blade horizontal-axis rotor, a whale-tubercle variant of the same blade, a four-rotor machine on one tower, and a downwind morphing rotor. Switching designs cross-fades the geometry instead of rebuilding the scene.
 - **Thirteen sites** with real NASA POWER climatology (annual mean wind at 50 m, air density from surface pressure and temperature, extrapolated to 100 m hub height). Choosing a site drives wind speed, air density and turbulence into the simulation. The presets are live inputs, not decoration.
 - **A running simulation**, not a static figure: rotor inertia, a first-order approach to the operating point, generator load, yaw, and a live trace of power, RPM, Cp, noise and wind.
-- **A compare view** that puts all three rotors at the current conditions side by side, with specific power next to total output so swept-area differences stay visible.
+- **A compare view** that puts all four rotors at the current conditions side by side, with specific power next to total output so swept-area differences stay visible.
 
 ## Layout
 
@@ -40,7 +40,7 @@ python3 -m http.server 8000
 - **Noise**: reference offsets of 46, 43 and 41.5 dBA at the reference conditions, scaled logarithmically with tip speed. **These offsets are set by hand to encode the project's hypothesis.** They are not a measurement, and the model cannot falsify the ordering it was built to show.
 - **Not modelled**: blade-element aerodynamics, structural loads, controller dynamics, dynamic stall, drivetrain compliance, wake effects, array losses. Airflow particles are a visual cue, not a CFD result.
 
-The original site had the same three rotors and the same claim. What changed is that the site selection now actually changes the simulation, the assumptions are stated next to the numbers, and the comparison is available at any conditions instead of three fixed figures.
+The original site had three rotors and the same claim. What changed: the site selection now actually changes the simulation, the assumptions are stated next to the numbers, the comparison is available at any conditions instead of three fixed figures, and there are four machines instead of three.
 
 ## Credits
 
