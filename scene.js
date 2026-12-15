@@ -12,9 +12,15 @@ const VIEWS = {
   close: { pos: [25, 18, 34], target: [0, 8.6, 0] },
 };
 
-const CHORD = [[0,0.452],[0.12,0.44],[0.25,0.594],[0.45,0.48],[0.70,0.35],[0.88,0.25],[1,0.12]];
-const TWIST = [[0,0.26],[0.18,0.20],[0.45,0.11],[0.75,0.05],[1,0.02]];
-const THICK = [[0,0.62],[0.09,0.50],[0.22,0.26],[0.5,0.20],[1,0.17]];
+/* the multi-rotor frame is wider than the single-rotor machines, so it needs
+   its own orbit framing or the upper discs run out of the viewport */
+const TYPE_VIEW = {
+  MULTI: { pos: [34, 17, 15], target: [0, 12.4, 0] },
+};
+
+const CHORD = [[0,0.452],[0.08,0.452],[0.13,0.462],[0.18,0.522],[0.25,0.594],[0.34,0.566],[0.45,0.506],[0.56,0.442],[0.70,0.352],[0.82,0.266],[0.92,0.186],[1,0.106]];
+const TWIST = [[0,0.26],[0.10,0.235],[0.18,0.20],[0.30,0.155],[0.45,0.11],[0.60,0.078],[0.75,0.05],[0.88,0.032],[1,0.02]];
+const THICK = [[0,0.60],[0.07,0.55],[0.13,0.46],[0.20,0.33],[0.28,0.26],[0.5,0.21],[0.75,0.185],[1,0.165]];
 const lerpTable = (table, t) => {
   for (let i = 1; i < table.length; i++) {
     const [t0, v0] = table[i - 1];
@@ -30,7 +36,7 @@ const lerpTable = (table, t) => {
    inside the range reported in the literature. */
 function hawtBlade(bio, material, R = 8.05) {
   const group = new THREE.Group();
-  const rows = 120, cols = 22, r0 = 0.226;
+  const rows = 180, cols = 26, r0 = 0.226;
   const positions = [], indices = [];
   for (let side = 0; side < 2; side++) {
     const offset = positions.length / 3;
@@ -39,9 +45,12 @@ function hawtBlade(bio, material, R = 8.05) {
       const chord = lerpTable(CHORD, t);
       const twist = lerpTable(TWIST, t);
       const ratio = lerpTable(THICK, t);
-      const sweep = 0.34 * Math.pow(t, 3.2);
+      /* a gentle bow along the span rather than a kink: the sweep term is
+         smooth in t and the root transition blends over the first fifth */
+      const sweep = 0.26 * Math.pow(t, 2.4) + 0.14 * Math.pow(t, 5.0);
       const cone = 0.075 * (r - r0);
-      const round = t < 0.09 ? 1 - t / 0.09 : 0;
+      const rt = Math.min(1, t / 0.20);
+      const round = 1 - rt * rt * (3 - 2 * rt);
       const le = 0.42 * chord;
       const tubercle = bio && t > 0.34
         ? 0.10 * chord * Math.sin((2 * Math.PI * (r - r0 - (R - r0) * 0.34)) / (0.42 * chord))
@@ -127,7 +136,7 @@ export function createScene(host, opts = {}) {
   const steel = new THREE.MeshStandardMaterial({ color: 0xc9c6be, metalness: 0.55, roughness: 0.42 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a2c29, metalness: 0.6, roughness: 0.38 });
   const accent = new THREE.MeshStandardMaterial({ color: 0xe4572e, metalness: 0.4, roughness: 0.45 });
-  const bladeMat = (tint) => new THREE.MeshStandardMaterial({ color: tint, metalness: 0.18, roughness: 0.42, side: THREE.DoubleSide });
+  const bladeMat = (tint) => new THREE.MeshStandardMaterial({ color: tint, metalness: 0.12, roughness: 0.38, side: THREE.DoubleSide });
 
   /* ground: faint survey rings, no heavy grid */
   const ground = new THREE.Group();
@@ -263,52 +272,57 @@ export function createScene(host, opts = {}) {
     plinth.position.y = 0.15;
     root.add(plinth);
 
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0xb9bdb6, roughness: 0.55, metalness: 0.3 });
-    /* a truss frame at the top of the tower: two uprights, two cross members
-       and diagonal bracing, all four rotors in the same plane */
-    for (const z of [-4.9, 4.9]) {
-      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.2, 8.4, 0.2), frameMat);
-      upright.position.set(0, 13.2, z);
-      root.add(upright);
-    }
-    for (const y of [9.6, 19.6]) {
-      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 10.2), frameMat);
-      cross.position.set(0, y, 0);
-      root.add(cross);
-      for (const z of [-4.9, 4.9]) {
-        const node = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), frameMat);
-        node.position.set(0, y, z);
-        root.add(node);
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xa9ada7, roughness: 0.6, metalness: 0.28 });
+    /* A spine on the tower carrying two outriggers, one rotor at each end. The
+       whole structure stands behind the rotor plane at x = -0.55, so no member
+       crosses a disc. */
+    const FRAME_X = -0.55, HZ = 4.7, BOT = 9.0, TOP = 18.0, R_MULTI = 4.2;
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.42, TOP - BOT + 0.5, 0.42), frameMat);
+    spine.position.set(FRAME_X, (TOP + BOT) / 2, 0);
+    root.add(spine);
+    for (const y of [BOT, TOP]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 2 * HZ + 0.9), frameMat);
+      arm.position.set(FRAME_X, y, 0);
+      root.add(arm);
+      for (const z of [-HZ, HZ]) {
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.55, 20), frameMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.set(FRAME_X, y, z);
+        root.add(collar);
       }
     }
-    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2.2, 24), frameMat);
-    yoke.position.y = 9.0;
-    root.add(yoke);
+    const link = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.32, 0.32), frameMat);
+    link.position.set(FRAME_X / 2, BOT, 0);
+    root.add(link);
 
-    const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.44, metalness: 0.12, side: THREE.DoubleSide });
+    const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.38, metalness: 0.1, side: THREE.DoubleSide });
+    /* one head built once, then cloned four times, so all four rotors sit in the
+       same plane at the same blade angle */
+    const template = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
+    body.scale.set(0.55, 0.21, 0.21);
+    body.position.x = -0.5;
+    template.add(body);
+    const spin = new THREE.Group();
+    spin.name = 'rotor';
+    spin.position.x = 0.32;
+    template.add(spin);
+    spin.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16), steel));
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 28), new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.45, metalness: 0.1 }));
+    spinner.rotation.z = -Math.PI / 2;
+    spinner.position.x = 0.16;
+    spin.add(spinner);
+    for (let i = 0; i < 3; i++) {
+      const blade = hawtBlade(false, bladeMaterial, R_MULTI);
+      blade.rotation.x = (i * Math.PI * 2) / 3;
+      spin.add(blade);
+    }
     const rotors = [];
-    for (const [y, z] of [[9.0, -4.9], [9.0, 4.9], [17.4, -4.9], [17.4, 4.9]]) {
-      const head = new THREE.Group();
-      head.position.set(0.55, y, z);
+    for (const [y, z] of [[BOT, -HZ], [BOT, HZ], [TOP, -HZ], [TOP, HZ]]) {
+      const head = template.clone(true);
+      head.position.set(0.62, y, z);
       root.add(head);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.48, metalness: 0.25 }));
-      body.scale.set(0.5, 0.19, 0.19);
-      body.position.x = -0.5;
-      head.add(body);
-      const rotor = new THREE.Group();
-      rotor.position.x = 0.3;
-      head.add(rotor);
-      rotor.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), steel));
-      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 28), new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.45, metalness: 0.1 }));
-      spinner.rotation.z = -Math.PI / 2;
-      spinner.position.x = 0.15;
-      rotor.add(spinner);
-      for (let i = 0; i < 3; i++) {
-        const blade = hawtBlade(false, bladeMaterial, 3.6);
-        blade.rotation.x = (i * Math.PI * 2) / 3;
-        rotor.add(blade);
-      }
-      rotors.push(rotor);
+      rotors.push(head.getObjectByName('rotor'));
     }
     return { root, rotor: rotors[0], rotors, yawHead: null, spinAxis: 'x' };
   };
@@ -510,10 +524,20 @@ export function createScene(host, opts = {}) {
   animate();
 
   return {
-    setType(t) { state.type = t; },
+    setType(t) {
+      state.type = t;
+      if (!state.hero && TYPE_VIEW[t]) {
+        const v = TYPE_VIEW[t];
+        camTween = {
+          t: 0, dur: 0.85,
+          from: camera.position.clone(), to: new THREE.Vector3(...v.pos),
+          fromT: controls.target.clone(), toT: new THREE.Vector3(...v.target),
+        };
+      }
+    },
     setParams(p) { Object.assign(state, p); },
     setView(name) {
-      const v = VIEWS[name] || VIEWS.orbit;
+      const v = (name === 'orbit' && TYPE_VIEW[state.type]) || VIEWS[name] || VIEWS.orbit;
       camTween = {
         t: 0, dur: 0.85,
         from: camera.position.clone(), to: new THREE.Vector3(...v.pos),
